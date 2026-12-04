@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TeamFinder — Global Gaming Squad, Clips, Live Streams & News</title>
+  <meta name="description" content="TeamFinder — глобальная игровая платформа. Поиск тиммейтов для любых игр, игровые клипы, прямые эфиры, подарки и свежие новости киберспорта." />
+  <meta name="robots" content="index, follow" />
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root { --neon-pink: #ff007f; --neon-cyan: #00f3ff; --bg-dark: #07070c; }
+    body { background-color: var(--bg-dark); color: #f3f4f6; font-family: 'Rajdhani', sans-serif; overflow-x: hidden; background-image: radial-gradient(circle at 15% 15%, rgba(157, 0, 255, 0.14), transparent 35%), radial-gradient(circle at 85% 85%, rgba(0, 243, 255, 0.12), transparent 35%); }
+    .font-cyber { font-family: 'Orbitron', sans-serif; }
+    .neon-text-cyan { text-shadow: 0 0 8px rgba(0, 243, 255, 0.7); }
+    .neon-text-pink { text-shadow: 0 0 8px rgba(255, 0, 127, 0.7); }
+    .neon-border-cyan { box-shadow: 0 0 12px rgba(0, 243, 255, 0.35); border: 1px solid #00f3ff; }
+    .neon-border-pink { box-shadow: 0 0 12px rgba(255, 0, 127, 0.4); border: 1px solid #ff007f; }
+    .vip-glow { box-shadow: 0 0 15px rgba(250, 204, 21, 0.6); border: 2px solid #facc15; }
+    .glass-card { background: rgba(16, 18, 30, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); }
+    .snap-feed { height: calc(100vh - 130px); overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
+    .snap-feed::-webkit-scrollbar { display: none; }
+    .snap-item { height: calc(100vh - 130px); scroll-snap-align: start; position: relative; }
+    @keyframes floatUp { 0% { transform: translateY(20px) scale(0.8); opacity: 0; } 50% { opacity: 1; transform: translateY(-40px) scale(1.2); } 100% { transform: translateY(-100px) scale(1); opacity: 0; } }
+    .gift-anim { animation: floatUp 1.5s ease-out forwards; }
+  </style>
+</head>
+<body class="pb-20 select-none">
+
+  <datalist id="all-games-list">
+    <option value="Counter-Strike 2 (CS2)"><option value="Valorant"><option value="Dota 2"><option value="League of Legends"><option value="Fortnite"><option value="Apex Legends"><option value="PUBG / PUBG Mobile"><option value="Call of Duty: Warzone"><option value="EA Sports FC 26"><option value="GTA V / Online"><option value="Minecraft"><option value="Roblox"><option value="Brawl Stars"><option value="Mobile Legends"><option value="Standoff 2"><option value="Overwatch 2"><option value="Rainbow Six Siege"><option value="Rocket League"><option value="Rust"><option value="Escape from Tarkov"><option value="World of Tanks"><option value="Genshin Impact">
+  </datalist>
+
+  <header class="sticky top-0 z-40 glass-card px-3 py-2.5 flex items-center justify-between border-b border-cyan-500/30">
+    <span class="text-lg font-black font-cyber tracking-wider bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-pink-500 bg-clip-text text-transparent">TEAMFINDER</span>
+    <div class="flex items-center gap-2">
+      <select id="lang-selector" onchange="changeLanguage(this.value)" class="bg-slate-900 border border-cyan-500/40 text-xs rounded-lg px-1.5 py-1 text-cyan-300 font-bold outline-none">
+        <option value="ru">🇷🇺 RU</option><option value="en">🇬🇧 EN</option><option value="de">🇩🇪 DE</option><option value="uk">🇺🇦 UK</option><option value="es">🇪🇸 ES</option><option value="fr">🇫🇷 FR</option><option value="pl">🇵🇱 PL</option><option value="tr">🇹🇷 TR</option><option value="more">🌐 All...</option>
+      </select>
+      <div id="header-coins" class="hidden flex items-center gap-1 bg-slate-900/90 px-2 py-1 rounded-full border border-cyan-500/40 text-xs font-bold text-cyan-300">⚡ <span id="coin-balance">0</span></div>
+      <button id="auth-btn" onclick="openAuthModal()" data-i18n="login_btn" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-pink-600 to-purple-600 text-white">Войти</button>
+    </div>
+  </header>
+
+  <div id="google_translate_element" class="hidden bg-slate-900 px-4 py-2 text-center border-b border-white/10"></div>
+  <div id="gift-overlay" class="fixed inset-0 pointer-events-none z-50 flex items-center justify-center hidden"><div class="gift-anim text-center"><div class="text-7xl mb-2">🐉</div><div class="font-cyber text-xl font-black text-pink-400 neon-text-pink">CYBER DRAGON GIFT!</div></div></div>
+  <main class="max-w-md mx-auto">
+    <section id="tab-feed" class="tab-content">
+      <div class="flex justify-center items-center gap-4 py-2 bg-black/40 border-b border-white/5">
+        <button onclick="switchFeedMode('clips')" id="btn-mode-clips" data-i18n="clips_tab" class="text-sm font-bold text-cyan-400 border-b-2 border-cyan-400 pb-0.5">🎬 Клипы</button>
+        <button onclick="switchFeedMode('live')" id="btn-mode-live" data-i18n="live_tab" class="text-sm font-bold text-gray-400 pb-0.5">🔴 LIVE Эфиры</button>
+        <button onclick="openCreatePostModal()" data-i18n="add_btn" class="text-xs bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 px-2.5 py-0.5 rounded-full font-bold">+ Добавить</button>
+      </div>
+      <div id="clips-container" class="snap-feed"></div>
+      <div id="live-container" class="hidden p-4 space-y-4"></div>
+    </section>
+
+    <section id="tab-squad" class="tab-content hidden p-4">
+      <div class="flex flex-col gap-2 mb-3">
+        <h2 data-i18n="squad_title" class="font-cyber text-lg font-bold text-cyan-400 neon-text-cyan">ПОИСК ОТРЯДА</h2>
+        <div class="flex gap-2">
+          <input id="game-filter" list="all-games-list" oninput="loadPlayers()" placeholder="🔍 Введи любую игру..." class="flex-1 bg-slate-900 border border-cyan-500/40 text-xs rounded-lg px-3 py-2 text-cyan-200 outline-none" />
+          <button onclick="document.getElementById('game-filter').value=''; loadPlayers();" class="px-3 py-2 bg-slate-800 rounded-lg text-xs text-gray-300">✕</button>
+        </div>
+      </div>
+      <div id="player-card-container" class="min-h-[400px] flex flex-col justify-center"></div>
+    </section>
+
+    <section id="tab-news" class="tab-content hidden p-4 space-y-4">
+      <div class="flex items-center justify-between"><h2 data-i18n="news_title" class="font-cyber text-lg font-bold text-pink-500 neon-text-pink">КИБЕР-НОВОСТИ</h2><span data-i18n="news_sub" class="text-xs text-gray-400">Релизы и патчи</span></div>
+      <div id="news-container" class="space-y-4"></div>
+    </section>
+
+    <section id="tab-chats" class="tab-content hidden p-4">
+      <h2 data-i18n="chats_title" class="font-cyber text-lg font-bold text-cyan-400 mb-3">СООБЩЕНИЯ ОТРЯДА</h2>
+      <div id="chat-list" class="space-y-2 mb-4"></div>
+      <div id="active-chat-box" class="hidden glass-card rounded-xl p-3 neon-border-cyan">
+        <div class="flex justify-between items-center border-b border-white/10 pb-2 mb-2"><span id="chat-partner-name" class="font-bold text-cyan-300">Player</span><button onclick="closeChat()" class="text-xs text-gray-400">✕</button></div>
+        <div id="chat-messages" class="h-60 overflow-y-auto space-y-2 mb-3 text-sm pr-1"></div>
+        <div class="flex gap-2"><input id="chat-input" type="text" placeholder="Message..." class="flex-1 bg-slate-950 border border-cyan-500/40 rounded-lg px-3 py-2 text-sm outline-none" /><button onclick="sendMessage()" class="bg-cyan-500 text-black font-bold px-4 rounded-lg text-sm">➤</button></div>
+      </div>
+    </section>
+
+    <section id="tab-profile" class="tab-content hidden p-4 space-y-4">
+      <div id="profile-guest" class="glass-card rounded-2xl p-6 text-center neon-border-pink">
+        <h3 data-i18n="guest_title" class="font-cyber text-xl font-bold text-white mb-2">ВОЙДИ В СИСТЕМУ</h3>
+        <p data-i18n="guest_desc" class="text-sm text-gray-400 mb-4">Создай карточку геймера, получай кибер-коины за просмотр клипов и находи тиммейтов.</p>
+        <button onclick="openAuthModal()" data-i18n="auth_action" class="w-full py-3 rounded-xl font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-black">Регистрация / Вход</button>
+      </div>
+      <div id="profile-user" class="hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 neon-border-cyan">
+          <div class="flex items-center justify-between mb-3">
+            <div><div class="flex items-center gap-2"><h3 id="prof-username" class="font-cyber text-xl font-bold text-white">Player</h3><span id="prof-vip-badge" class="hidden text-[10px] px-2 py-0.5 rounded bg-yellow-400 text-black font-black">VIP</span></div><p class="text-xs text-cyan-400">Level <span id="prof-level">1</span> • XP: <span id="prof-xp">0</span></p></div>
+            <div class="text-right"><div class="text-xs text-gray-400">Balance</div><div class="text-lg font-black text-cyan-300">⚡ <span id="prof-coins">0</span></div></div>
+          </div>
+          <div class="bg-slate-950/80 rounded-xl p-3 border border-yellow-500/30 flex items-center justify-between">
+            <div><div class="text-sm font-bold text-yellow-400">👑 CYBER VIP</div><div data-i18n="vip_desc" class="text-xs text-gray-400">Золотая рамка и топ в поиске</div></div>
+            <button onclick="buyVipWithCoins()" class="px-3 py-1.5 rounded-lg bg-yellow-400 text-black font-bold text-xs">300 ⚡</button>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+          <h4 data-i18n="edit_profile_title" class="font-cyber text-sm font-bold text-pink-400">АНКЕТА И ДОНАТЫ</h4>
+          <div><label data-i18n="main_game_label" class="text-xs text-gray-400">Любая игра</label><input id="edit-game" list="all-games-list" placeholder="CS2, Dota, Minecraft..." class="w-full mt-1 bg-slate-950 border border-white/15 rounded-lg p-2.5 text-sm" /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label data-i18n="rank_label" class="text-xs text-gray-400">Ранг</label><input id="edit-rank" type="text" class="w-full mt-1 bg-slate-950 border border-white/15 rounded-lg p-2 text-sm" /></div>
+            <div><label data-i18n="role_label" class="text-xs text-gray-400">Роль</label><input id="edit-role" type="text" class="w-full mt-1 bg-slate-950 border border-white/15 rounded-lg p-2 text-sm" /></div>
+          </div>
+          <div><label data-i18n="bio_label" class="text-xs text-gray-400">О себе / Язык</label><input id="edit-bio" type="text" class="w-full mt-1 bg-slate-950 border border-white/15 rounded-lg p-2 text-sm" /></div>
+          <div><label data-i18n="donate_label" class="text-xs text-gray-400">Ссылка для донатов</label><input id="edit-donate" type="url" placeholder="https://..." class="w-full mt-1 bg-slate-950 border border-pink-500/40 rounded-lg p-2 text-sm" /></div>
+          <button onclick="saveProfile()" data-i18n="save_btn" class="w-full py-2.5 rounded-xl font-bold bg-gradient-to-r from-pink-600 to-purple-600 text-white text-sm">Сохранить</button>
+          <button onclick="logout()" data-i18n="logout_btn" class="w-full py-2 text-xs text-gray-400">Выйти</button>
+        </div>
+        <div class="text-center text-[11px] text-gray-500"><button onclick="alert('Datenschutz / Privacy Policy (EU/DE): TeamFinder stores only email and gamer profile. Donations go directly between users.')" class="underline">Datenschutz & Privacy (EU/DE)</button></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="fixed bottom-0 inset-x-0 z-40 glass-card border-t border-cyan-500/30 flex justify-around py-2.5 max-w-md mx-auto">
+    <button onclick="switchTab('feed')" class="nav-btn flex flex-col items-center text-cyan-400" data-tab="feed"><span class="text-lg">🎬</span><span data-i18n="nav_feed" class="text-[10px] font-bold">Клипы/Live</span></button>
+    <button onclick="switchTab('squad')" class="nav-btn flex flex-col items-center text-gray-400" data-tab="squad"><span class="text-lg">🎮</span><span data-i18n="nav_squad" class="text-[10px] font-bold">Тиммейты</span></button>
+    <button onclick="switchTab('news')" class="nav-btn flex flex-col items-center text-gray-400" data-tab="news"><span class="text-lg">📰</span><span data-i18n="nav_news" class="text-[10px] font-bold">Новости</span></button>
+    <button onclick="switchTab('chats')" class="nav-btn flex flex-col items-center text-gray-400" data-tab="chats"><span class="text-lg">💬</span><span data-i18n="nav_chats" class="text-[10px] font-bold">Чаты</span></button>
+    <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center text-gray-400" data-tab="profile"><span class="text-lg">👤</span><span data-i18n="nav_profile" class="text-[10px] font-bold">Профиль</span></button>
+  </nav>
+
+  <div id="auth-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-2xl p-5 neon-border-cyan space-y-3">
+      <div class="flex justify-between items-center"><h3 class="font-cyber text-lg font-bold text-cyan-400">TEAMFINDER ACCESS</h3><button onclick="closeAuthModal()" class="text-gray-400">✕</button></div>
+      <input id="auth-username" type="text" placeholder="Gamer Nickname" class="w-full bg-slate-950 border border-white/15 rounded-lg p-2.5 text-sm" />
+      <input id="auth-email" type="email" placeholder="Email" class="w-full bg-slate-950 border border-white/15 rounded-lg p-2.5 text-sm" />
+      <input id="auth-password" type="password" placeholder="Password (min. 6)" class="w-full bg-slate-950 border border-white/15 rounded-lg p-2.5 text-sm" />
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        <button onclick="handleLogin()" data-i18n="login_btn" class="py-2.5 rounded-xl bg-cyan-500 text-black font-bold text-sm">Войти</button>
+        <button onclick="handleSignup()" data-i18n="signup_btn" class="py-2.5 rounded-xl bg-pink-600 text-white font-bold text-sm">Регистрация</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="create-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-2xl p-5 neon-border-pink space-y-3">
+      <select id="post-type" class="w-full bg-slate-950 border border-white/15 rounded-lg p-2.5 text-sm">
+        <option value="clip">🎬 Clip (MP4 / YouTube / TikTok)</option>
+        <option value="stream">🔴 LIVE Stream (Twitch / YouTube)</option>
+      </select>
+      <input id="post-title" type="text" placeholder="Title" class="w-full bg-slate-950 border border-white/15 rounded-lg p-2.5 text-sm" />
+      <input id="post-game" list="all-games-list" placeholder="Any Game" class="w-full bg-slate-950 border border-white/15 rounded-lg p-2.5 text-sm" />
+      <input id="post-url" type="url" placeholder="Video or Stream URL (https://...)" class="w-full bg-slate-950 border border-white/15 rounded-lg p-2.5 text-sm" />
+      <button onclick="submitPost()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-cyan-500 text-black font-bold text-sm">Publish (+25 ⚡)</button>
+    </div>
+  </div>
+  <script type="text/javascript">
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({pageLanguage: 'ru'}, 'google_translate_element');
+    }
+  </script>
+  <script type="text/javascript" src="https://google.com"></script>
+
+  <script>
+    // ВСТАВЬ СВОЙ PUBLISHABLE KEY ВНУТРЬ КАВЫЧЕК НИЖЕ:
+    const SUPABASE_URL = "https://supabase.co";
+    const SUPABASE_KEY = "sb_publishable_PvIJdsM1my7Vq1lIl1LbdA_IzR7f7dO";
+
+    const translations = {
+      ru: { login_btn: "Войти", signup_btn: "Регистрация", clips_tab: "🎬 Клипы", live_tab: "🔴 LIVE Эфиры", add_btn: "+ Добавить", squad_title: "ПОИСК ОТРЯДА", news_title: "КИБЕР-НОВОСТИ", news_sub: "Релизы и патчи", chats_title: "СООБЩЕНИЯ ОТРЯДА", guest_title: "ВОЙДИ В СИСТЕМУ", guest_desc: "Создай карточку геймера и находи тиммейтов.", auth_action: "Регистрация / Вход", vip_desc: "Золотая рамка и топ в поиске", edit_profile_title: "АНКЕТА И ДОНАТЫ", main_game_label: "Любая игра", rank_label: "Ранг", role_label: "Роль", bio_label: "О себе", donate_label: "Ссылка для донатов", save_btn: "Сохранить", logout_btn: "Выйти", nav_feed: "Клипы/Live", nav_squad: "Тиммейты", nav_news: "Новости", nav_chats: "Чаты", nav_profile: "Профиль" },
+      en: { login_btn: "Login", signup_btn: "Sign Up", clips_tab: "🎬 Clips", live_tab: "🔴 LIVE", add_btn: "+ Post", squad_title: "FIND SQUAD", news_title: "GAMING NEWS", news_sub: "Releases", chats_title: "SQUAD CHATS", guest_title: "ENTER THE GRID", guest_desc: "Create gamer card and find teammates.", auth_action: "Sign Up / Login", vip_desc: "Gold frame & top boost", edit_profile_title: "PROFILE & DONATIONS", main_game_label: "Any Game", rank_label: "Rank", role_label: "Role", bio_label: "About", donate_label: "Donation Link", save_btn: "Save", logout_btn: "Logout", nav_feed: "Clips/Live", nav_squad: "Squad", nav_news: "News", nav_chats: "Chats", nav_profile: "Profile" },
+      de: { login_btn: "Anmelden", signup_btn: "Registrieren", clips_tab: "🎬 Clips", live_tab: "🔴 LIVE", add_btn: "+ Neu", squad_title: "TEAM SUCHE", news_title: "GAMING NEWS", news_sub: "Updates", chats_title: "TEAM CHATS", guest_title: "BEITRETEN", guest_desc: "Erstelle Gamer-Karte und finde Mitspieler.", auth_action: "Registrieren / Login", vip_desc: "Goldener Rahmen & Top-Ranking", edit_profile_title: "PROFIL & SPENDEN", main_game_label: "Beliebiges Spiel", rank_label: "Rang", role_label: "Rolle", bio_label: "Über mich", donate_label: "Spenden-Link", save_btn: "Speichern", logout_btn: "Abmelden", nav_feed: "Clips/Live", nav_squad: "Mitspieler", nav_news: "News", nav_chats: "Chats", nav_profile: "Profil" },
+      uk: { login_btn: "Увійти", signup_btn: "Реєстрація", clips_tab: "🎬 Кліпи", live_tab: "🔴 LIVE", add_btn: "+ Додати", squad_title: "ПОШУК ЗАГОНУ", news_title: "КІБЕР-НОВИНИ", news_sub: "Релізи", chats_title: "ЧАТИ", guest_title: "УВІЙДИ", guest_desc: "Створи картку геймера та знаходь тіммейтів.", auth_action: "Реєстрація / Вхід", vip_desc: "Золота рамка та топ у пошуку", edit_profile_title: "АНКЕТА І ДОНАТИ", main_game_label: "Будь-яка гра", rank_label: "Ранг", role_label: "Роль", bio_label: "Про себе", donate_label: "Посилання для донатів", save_btn: "Зберегти", logout_btn: "Вийти", nav_feed: "Кліпи/Live", nav_squad: "Тіммейти", nav_news: "Новини", nav_chats: "Чати", nav_profile: "Профіль" }
+    };
+    function changeLanguage(lang) {
+      if (lang === 'more') { document.getElementById('google_translate_element').classList.remove('hidden'); return; }
+      document.getElementById('google_translate_element').classList.add('hidden');
+      const dict = translations[lang] || translations.en;
+      document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (dict[k]) el.innerText = dict[k]; });
+    }
+
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let currentUser = null, currentProfile = null, playersQueue = [], activeChatPartner = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) { currentUser = session.user; await loadMyProfile(); }
+      loadClips(); loadNews();
+    });
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('text-cyan-400', btn.dataset.tab === tabName);
+        btn.classList.toggle('text-gray-400', btn.dataset.tab !== tabName);
+      });
+      if (tabName === 'squad') loadPlayers();
+      if (tabName === 'chats') loadChatList();
+      if (tabName === 'news') loadNews();
+    }
+
+    function openAuthModal() { document.getElementById('auth-modal').classList.remove('hidden'); }
+    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+
+    async function handleSignup() {
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value.trim();
+      const username = document.getElementById('auth-username').value.trim() || 'Gamer_' + Math.floor(Math.random()*9999);
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) return alert('Error: ' + error.message);
+      if (data.user) {
+        await sb.from('profiles').insert({ id: data.user.id, username, favorite_games: ['Counter-Strike 2 (CS2)'], rank: 'Rookie', role: 'Flex', coins: 150 });
+        currentUser = data.user; await loadMyProfile(); closeAuthModal();
+        alert('Welcome to TeamFinder! +150 Cyber-Coins ⚡');
+      }
+    }
+
+    async function handleLogin() {
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value.trim();
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return alert('Login error: ' + error.message);
+      currentUser = data.user; await loadMyProfile(); closeAuthModal();
+    }
+
+    async function logout() { await sb.auth.signOut(); location.reload(); }
+
+    async function loadMyProfile() {
+      if (!currentUser) return;
+      const { data } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
+      if (data) {
+        currentProfile = data;
+        document.getElementById('auth-btn').classList.add('hidden');
+        document.getElementById('header-coins').classList.remove('hidden');
+        document.getElementById('coin-balance').innerText = data.coins;
+        document.getElementById('profile-guest').classList.add('hidden');
+        document.getElementById('profile-user').classList.remove('hidden');
+        document.getElementById('prof-username').innerText = data.username;
+        document.getElementById('prof-coins').innerText = data.coins;
+        document.getElementById('prof-xp').innerText = data.xp || 0;
+        document.getElementById('prof-level').innerText = Math.floor((data.xp || 0) / 100) + 1;
+        if (data.is_vip) document.getElementById('prof-vip-badge').classList.remove('hidden');
+        document.getElementById('edit-rank').value = data.rank || '';
+        document.getElementById('edit-role').value = data.role || '';
+        document.getElementById('edit-bio').value = data.bio || '';
+        document.getElementById('edit-donate').value = data.donate_url || '';
+        if (data.favorite_games && data.favorite_games[0]) document.getElementById('edit-game').value = data.favorite_games[0];
+      }
+    }
+
+    async function saveProfile() {
+      if (!currentUser) return;
+      const gameVal = document.getElementById('edit-game').value.trim() || 'Any Game';
+      await sb.from('profiles').update({ favorite_games: [gameVal], rank: document.getElementById('edit-rank').value, role: document.getElementById('edit-role').value, bio: document.getElementById('edit-bio').value, donate_url: document.getElementById('edit-donate').value }).eq('id', currentUser.id);
+      await loadMyProfile(); alert('Saved! ✅');
+    }
+
+    async function addCoins(amount) {
+      if (!currentProfile) return;
+      const newCoins = (currentProfile.coins || 0) + amount, newXp = (currentProfile.xp || 0) + 15;
+      await sb.from('profiles').update({ coins: newCoins, xp: newXp }).eq('id', currentUser.id);
+      currentProfile.coins = newCoins; currentProfile.xp = newXp;
+      document.getElementById('coin-balance').innerText = newCoins;
+      document.getElementById('prof-coins').innerText = newCoins;
+    }
+
+    async function buyVipWithCoins() {
+      if (!currentProfile) return;
+      if (currentProfile.is_vip) return alert('CYBER VIP is already active!');
+      if (currentProfile.coins < 300) return alert('Need 300 ⚡ coins!');
+      await sb.from('profiles').update({ is_vip: true, coins: currentProfile.coins - 300 }).eq('id', currentUser.id);
+      await loadMyProfile(); alert('CYBER VIP Activated 👑');
+    }
+    function switchFeedMode(mode) {
+      document.getElementById('clips-container').classList.toggle('hidden', mode !== 'clips');
+      document.getElementById('live-container').classList.toggle('hidden', mode !== 'live');
+      document.getElementById('btn-mode-clips').className = mode === 'clips' ? 'text-sm font-bold text-cyan-400 border-b-2 border-cyan-400 pb-0.5' : 'text-sm font-bold text-gray-400 pb-0.5';
+      document.getElementById('btn-mode-live').className = mode === 'live' ? 'text-sm font-bold text-pink-500 border-b-2 border-pink-500 pb-0.5' : 'text-sm font-bold text-gray-400 pb-0.5';
+      if (mode === 'live') loadStreams();
+    }
+    function openCreatePostModal() { if (!currentUser) return openAuthModal(); document.getElementById('create-modal').classList.remove('hidden'); }
+    async function submitPost() {
+      const type = document.getElementById('post-type').value, title = document.getElementById('post-title').value.trim(), game = document.getElementById('post-game').value.trim() || 'Gaming', url = document.getElementById('post-url').value.trim();
+      if (!title || !url) return alert('Fill title and URL!');
+      if (type === 'clip') { await sb.from('clips').insert({ user_id: currentUser.id, title, game, video_url: url }); loadClips(); }
+      else { await sb.from('streams').insert({ user_id: currentUser.id, title, game, stream_url: url }); switchFeedMode('live'); }
+      await addCoins(25); document.getElementById('create-modal').classList.add('hidden');
+    }
+    async function loadClips() {
+      const { data } = await sb.from('clips').select('*, profiles(username, is_vip, donate_url)').order('created_at', { ascending: false });
+      const list = (data && data.length > 0) ? data : [{ id: 'demo', title: 'Welcome to TeamFinder! Post clips from ANY game and earn Cyber-Coins ⚡', game: 'All Games', video_url: '', likes_count: 42, gifts_count: 5, profiles: { username: 'CyberAdmin', is_vip: true, donate_url: '' } }];
+      document.getElementById('clips-container').innerHTML = list.map(clip => `<div class="snap-item flex flex-col justify-between p-4 bg-gradient-to-b from-slate-900 via-purple-950/30 to-black border-b border-white/10"><div class="mt-2"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">🎮 ${clip.game || 'Game'}</span></div><div class="my-auto text-center p-4 glass-card rounded-2xl neon-border-cyan">${clip.video_url && clip.video_url.endsWith('.mp4') ? `<video src="${clip.video_url}" controls playsinline loop class="w-full max-h-64 rounded-xl mx-auto"></video>` : `<div class="py-8"><div class="text-5xl mb-3">🔥</div><p class="text-sm text-gray-300 mb-3">${clip.title}</p>${clip.video_url ? `<a href="${clip.video_url}" target="_blank" class="inline-block px-4 py-2 rounded-lg bg-cyan-500 text-black font-bold text-xs">Watch Video ↗</a>` : ''}</div>`}</div><div class="flex items-end justify-between pb-2"><div class="max-w-[75%]"><div class="flex items-center gap-2 mb-1"><span class="font-bold text-white">@${clip.profiles?.username || 'Player'}</span>${clip.profiles?.is_vip ? '<span class="text-[10px] px-1.5 bg-yellow-400 text-black font-black rounded">VIP</span>' : ''}</div><p class="text-xs text-gray-300 line-clamp-2">${clip.title}</p>${clip.profiles?.donate_url ? `<a href="${clip.profiles.donate_url}" target="_blank" class="inline-block mt-2 text-[11px] px-2.5 py-1 rounded bg-pink-600/30 border border-pink-500 text-pink-300 font-bold">💸 Donate</a>` : ''}</div><div class="flex flex-col items-center gap-4"><button onclick="likeClip('${clip.id}', ${clip.likes_count})" class="flex flex-col items-center"><div class="w-11 h-11 rounded-full glass-card flex items-center justify-center text-xl neon-border-pink">❤️</div><span class="text-xs font-bold mt-1">${clip.likes_count || 0}</span></button><button onclick="sendCyberGift('${clip.id}', ${clip.gifts_count})" class="flex flex-col items-center"><div class="w-11 h-11 rounded-full glass-card flex items-center justify-center text-xl neon-border-cyan">🎁</div><span class="text-xs font-bold mt-1 text-cyan-300">${clip.gifts_count || 0}</span></button></div></div></div>`).join('');
+    }
+    async function likeClip(id, currentLikes) {
+      await addCoins(5); if (id === 'demo') return alert('+5 ⚡ Cyber-Coins!');
+      await sb.from('clips').update({ likes_count: (currentLikes || 0) + 1 }).eq('id', id); loadClips();
+    }
+    async function sendCyberGift(id, currentGifts) {
+      if (!currentProfile) return openAuthModal(); if (currentProfile.coins < 20) return alert('Need 20 ⚡ coins!');
+      await sb.from('profiles').update({ coins: currentProfile.coins - 20 }).eq('id', currentUser.id);
+      if (id !== 'demo') await sb.from('clips').update({ gifts_count: (currentGifts || 0) + 1 }).eq('id', id);
+      await loadMyProfile(); const ov = document.getElementById('gift-overlay'); ov.classList.remove('hidden'); setTimeout(() => ov.classList.add('hidden'), 1500); loadClips();
+    }
+    async function loadStreams() {
+      const { data } = await sb.from('streams').select('*, profiles(username, is_vip, donate_url)').eq('is_live', true);
+      const container = document.getElementById('live-container');
+      if (!data || data.length === 0) { container.innerHTML = `<div class="glass-card p-6 rounded-2xl text-center text-sm text-gray-400">No active streams right now. Tap <b class="text-cyan-400">+ Post</b> to go LIVE!</div>`; return; }
+      container.innerHTML = data.map(s => `<div class="glass-card rounded-2xl p-4 neon-border-pink space-y-2"><div class="flex justify-between items-center"><span class="text-xs font-black px-2 py-0.5 rounded bg-red-600 text-white animate-pulse">● LIVE</span><span class="text-xs text-cyan-300 font-bold">${s.game}</span></div><h3 class="font-bold text-white text-base">${s.title}</h3><p class="text-xs text-gray-400">Streamer: <b class="text-white">${s.profiles?.username}</b></p><div class="flex gap-2 pt-2"><a href="${s.stream_url}" target="_blank" class="flex-1 text-center py-2 rounded-lg bg-cyan-500 text-black font-bold text-xs">Watch Stream ↗</a>${s.profiles?.donate_url ? `<a href="${s.profiles.donate_url}" target="_blank" class="px-3 py-2 rounded-lg bg-pink-600 text-white font-bold text-xs">💸 Donate</a>` : ''}</div></div>`).join('');
+    }
+    async function loadPlayers() {
+      const filter = document.getElementById('game-filter').value.trim().toLowerCase();
+      let query = sb.from('profiles').select('*').order('is_vip', { ascending: false });
+      if (currentUser) query = query.neq('id', currentUser.id);
+      const { data } = await query;
+      playersQueue = (data || []).filter(p => !filter || (p.favorite_games || []).join(' ').toLowerCase().includes(filter));
+      renderCurrentPlayer();
+    }
+    function renderCurrentPlayer() {
+      const box = document.getElementById('player-card-container');
+      if (playersQueue.length === 0) { box.innerHTML = `<div class="glass-card p-6 rounded-2xl text-center text-gray-400 text-sm">No more players for this filter!</div>`; return; }
+      const p = playersQueue[0];
+      box.innerHTML = `<div class="glass-card rounded-3xl p-5 ${p.is_vip ? 'vip-glow' : 'neon-border-cyan'} space-y-4"><div class="flex justify-between items-start"><div><div class="flex items-center gap-2"><h3 class="font-cyber text-2xl font-black text-white">${p.username}</h3>${p.is_vip ? '<span class="text-xs px-2 py-0.5 rounded bg-yellow-400 text-black font-black">VIP</span>' : ''}</div><p class="text-xs text-cyan-400 font-bold mt-1">🎮 ${(p.favorite_games || ['Gamer']).join(', ')}</p></div><span class="text-xs px-2.5 py-1 rounded-lg bg-purple-600/30 border border-purple-500 text-purple-200 font-bold">${p.rank || 'Any Rank'}</span></div><div class="grid grid-cols-2 gap-2 text-xs"><div class="bg-slate-950/80 p-2.5 rounded-xl border border-white/5"><span class="text-gray-400 block">Role</span><b class="text-white">${p.role || 'Flex'}</b></div><div class="bg-slate-950/80 p-2.5 rounded-xl border border-white/5"><span class="text-gray-400 block">Voice</span><b class="text-cyan-300">${p.has_mic ? '🎙 Mic ON' : '🔇 Mic OFF'}</b></div></div><p class="text-sm text-gray-300 bg-black/30 p-3 rounded-xl min-h-[60px]">${p.bio || 'Looking for squadmates in TeamFinder!'}</p><div class="flex justify-center gap-6 pt-2"><button onclick="swipePlayer(false)" class="w-16 h-16 rounded-full bg-slate-900 border-2 border-red-500 text-red-500 text-2xl font-bold">✕</button><button onclick="swipePlayer(true)" class="w-16 h-16 rounded-full bg-slate-900 border-2 border-cyan-400 text-cyan-400 text-2xl font-bold">⚡</button></div></div>`;
+    }
+    async function swipePlayer(isLike) {
+      if (!currentUser) return openAuthModal();
+      const target = playersQueue.shift(); renderCurrentPlayer();
+      await sb.from('swipes').upsert({ swiper_id: currentUser.id, swiped_id: target.id, is_like: isLike });
+      if (isLike) { await addCoins(5); await sb.from('messages').insert({ sender_id: currentUser.id, receiver_id: target.id, content: 'Hey! Want to team up in TeamFinder? 🎮' }); alert(`Squad invite sent to ${target.username}!`); }
+    }
+    async function loadNews() {
+      const { data } = await sb.from('news').select('*').order('created_at', { ascending: false });
+      document.getElementById('news-container').innerHTML = (data || []).map(n => `<article class="glass-card rounded-2xl p-4 neon-border-pink space-y-2"><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-pink-600/30 text-pink-300 border border-pink-500/50">${n.game_tag || 'NEWS'}</span><h3 class="font-bold text-base text-white">${n.title}</h3><p class="text-xs text-gray-300 leading-relaxed">${n.summary}</p></article>`).join('');
+    }
+    async function loadChatList() {
+      if (!currentUser) return;
+      const { data } = await sb.from('profiles').select('id, username, is_vip').neq('id', currentUser.id).limit(20);
+      document.getElementById('chat-list').innerHTML = (data || []).map(u => `<div onclick="openChat('${u.id}', '${u.username}')" class="glass-card p-3 rounded-xl flex justify-between items-center cursor-pointer border border-white/10"><span class="font-bold text-sm text-white">${u.username} ${u.is_vip ? '👑' : ''}</span><span class="text-xs text-cyan-400">Chat →</span></div>`).join('');
+    }
+    async function openChat(id, name) { activeChatPartner = id; document.getElementById('active-chat-box').classList.remove('hidden'); document.getElementById('chat-partner-name').innerText = name; loadMessages(); }
+    function closeChat() { activeChatPartner = null; document.getElementById('active-chat-box').classList.add('hidden'); }
+    async function loadMessages() {
+      if (!activeChatPartner || !currentUser) return;
+      const { data } = await sb.from('messages').select('*').or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeChatPartner}),and(sender_id.eq.${activeChatPartner},receiver_id.eq.${currentUser.id})`).order('created_at', { ascending: true });
+      const box = document.getElementById('chat-messages');
+      box.innerHTML = (data || []).map(m => `<div class="flex ${m.sender_id === currentUser.id ? 'justify-end' : 'justify-start'}"><div class="max-w-[80%] px-3 py-1.5 rounded-xl ${m.sender_id === currentUser.id ? 'bg-cyan-500 text-black font-semibold' : 'bg-slate-800 text-white'}">${m.content}</div></div>`).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+    async function sendMessage() {
+      const input = document.getElementById('chat-input'), text = input.value.trim();
+      if (!text || !activeChatPartner) return; input.value = '';
+      await sb.from('messages').insert({ sender_id: currentUser.id, receiver_id: activeChatPartner, content: text }); loadMessages();
+    }
+  </script>
+</body>
+</html>
